@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Product Table Comparison</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0d0f14;
+      --surface: #161a22;
+      --surface2:#1e2330;
+      --border:  #2a3045;
+      --accent:  #f0c040;
+      --orange:  #e07b39;
+      --text:    #e8eaf0;
+      --muted:   #7a8299;
+      --green:   #4ade80;
+      --red:     #f87171;
+      --radius:  14px;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Ambient blobs ── */
+    body::before {
+      content:''; position:fixed; top:-120px; left:-120px;
+      width:480px; height:480px; border-radius:50%;
+      background:radial-gradient(circle,rgba(240,192,64,.10) 0%,transparent 70%);
+      pointer-events:none; z-index:0;
+    }
+    body::after {
+      content:''; position:fixed; bottom:-100px; right:-100px;
+      width:420px; height:420px; border-radius:50%;
+      background:radial-gradient(circle,rgba(224,123,57,.08) 0%,transparent 70%);
+      pointer-events:none; z-index:0;
+    }
+
+    .page-wrap {
+      flex: 1;
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 40px;
+    }
+
+    /* ── Header ── */
+    header { text-align:center; margin-bottom:36px; }
+    .eyebrow {
+      font-size:11px; font-weight:700; letter-spacing:0.22em;
+      text-transform:uppercase; color:var(--accent); margin-bottom:10px;
+    }
+    h1 {
+      font-family:'Playfair Display', serif;
+      font-size:clamp(2.2rem,6vw,3.4rem);
+      font-weight:900; line-height:1.1; color:var(--text);
+    }
+    h1 span { color:var(--accent); display:block; }
+    .subtitle {
+      margin-top:12px; font-size:15px; color:var(--muted); font-weight:300;
+    }
+    .subtitle strong { color:var(--text); font-weight:600; }
+
+    /* ── Buttons ── */
+    .controls {
+      display:flex; flex-wrap:wrap; gap:12px;
+      justify-content:center; margin-bottom:32px; width:100%; max-width:640px;
+    }
+    .btn {
+      display:inline-flex; align-items:center; gap:6px;
+      padding:13px 26px; border-radius:50px;
+      font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700;
+      cursor:pointer; border:none; transition:transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      letter-spacing:0.01em;
+    }
+    .btn:hover  { transform:translateY(-1px); opacity:.92; }
+    .btn:active { transform:scale(.97); }
+
+    .btn-yellow {
+      background:var(--accent); color:#0d0f14;
+      box-shadow:0 4px 18px rgba(240,192,64,.3);
+    }
+    .btn-orange {
+      background:var(--orange); color:#0d0f14;
+      box-shadow:0 4px 18px rgba(224,123,57,.3);
+    }
+    .btn-ghost {
+      background:transparent; color:var(--text);
+      border:2px solid var(--border);
+    }
+    .btn-ghost:hover { border-color:var(--muted); }
+    .btn-sm { padding:6px 14px; font-size:12px; border-radius:50px; }
+    .btn-del {
+      background:transparent; color:var(--red);
+      border:1.5px solid var(--red); border-radius:50px;
+      font-size:12px; padding:4px 13px; font-weight:600;
+      cursor:pointer; transition:background .15s;
+      font-family:'DM Sans',sans-serif;
+    }
+    .btn-del:hover { background:rgba(248,113,113,.12); }
+
+    /* ── Card ── */
+    .card {
+      width:100%; max-width:640px;
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      overflow:hidden;
+      box-shadow:0 8px 40px rgba(0,0,0,.4);
+      margin-bottom:20px;
+    }
+
+    /* ── Method bar ── */
+    .method-bar {
+      padding:12px 22px;
+      background:var(--surface2);
+      border-bottom:1px solid var(--border);
+      font-size:13px; color:var(--muted);
+      display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-height:44px;
+    }
+    .badge {
+      display:inline-block; padding:3px 12px;
+      border-radius:50px; font-size:11px; font-weight:700; letter-spacing:.05em;
+    }
+    .badge-html   { background:rgba(240,192,64,.18);  color:var(--accent); }
+    .badge-dom    { background:rgba(224,123,57,.18);  color:var(--orange); }
+    .badge-del    { background:rgba(248,113,113,.18); color:var(--red); }
+    .badge-add    { background:rgba(74,222,128,.18);  color:var(--green); }
+
+    /* ── Table ── */
+    .tscroll { max-height:400px; overflow-y:auto; }
+    table { width:100%; border-collapse:collapse; }
+    thead { background:var(--surface2); }
+    thead th {
+      padding:14px 22px; text-align:left;
+      font-size:11px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.12em; color:var(--muted);
+      border-bottom:1px solid var(--border);
+    }
+    tbody tr { border-bottom:1px solid var(--border); transition:background .12s; }
+    tbody tr:last-child { border-bottom:none; }
+    tbody tr:hover { background:rgba(255,255,255,.03); }
+    tbody td { padding:14px 22px; font-size:14.5px; color:var(--text); }
+    .td-price { font-weight:700; color:var(--green); }
+    .empty-row td { color:var(--muted); font-style:italic; text-align:center; padding:40px; }
+
+    /* Category badges */
+    .cat {
+      display:inline-block; padding:4px 14px; border-radius:50px;
+      font-size:12px; font-weight:600;
+    }
+    .cat-elec   { background:rgba(96,165,250,.18);  color:#93c5fd; }
+    .cat-furn   { background:rgba(167,139,250,.18); color:#c4b5fd; }
+    .cat-supply { background:rgba(74,222,128,.18);  color:#86efac; }
+    .cat-appli  { background:rgba(251,191,36,.18);  color:#fde68a; }
+    .cat-sport  { background:rgba(251,113,133,.18); color:#fda4af; }
+    .cat-other  { background:rgba(148,163,184,.18); color:#cbd5e1; }
+
+    /* ── Add Form ── */
+    .form-section {
+      width:100%; max-width:640px; margin-bottom:20px;
+    }
+    .section-label {
+      font-size:11px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.14em; color:var(--muted); margin-bottom:10px;
+    }
+    .form-card {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:var(--radius); overflow:hidden;
+      box-shadow:0 4px 20px rgba(0,0,0,.3);
+    }
+    .form-inner {
+      display:grid;
+      grid-template-columns: 2fr 1fr 1.5fr;
+      gap:10px; padding:16px 20px 12px;
+    }
+    @media(max-width:540px){ .form-inner{ grid-template-columns:1fr 1fr; } }
+    .fg { display:flex; flex-direction:column; gap:4px; }
+    .fg label { font-size:10.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; }
+    .fg input, .fg select {
+      padding:8px 12px; border:1px solid var(--border);
+      border-radius:8px; font-size:13px; font-family:'DM Sans',sans-serif;
+      background:var(--surface2); color:var(--text);
+    }
+    .fg input:focus, .fg select:focus { outline:none; border-color:var(--accent); }
+    .fg select option { background:var(--surface2); }
+    .form-btns {
+      display:flex; gap:8px; padding:0 20px 16px;
+      justify-content:flex-end;
+    }
+
+    /* ── Performance section ── */
+    .perf-section {
+      width:100%; max-width:640px; margin-bottom:0;
+    }
+    .perf-controls {
+      display:flex; flex-wrap:wrap; gap:8px;
+      align-items:center; margin-bottom:0;
+    }
+    .perf-controls label { font-size:13px; color:var(--muted); }
+    .perf-controls input[type=number] {
+      width:75px; padding:7px 10px; border:1px solid var(--border);
+      border-radius:8px; font-size:13px; background:var(--surface2);
+      color:var(--text); font-family:'DM Sans',sans-serif;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position:relative; z-index:1;
+      background:var(--surface);
+      border-top:1px solid var(--border);
+      padding:20px 24px;
+    }
+    .footer-inner {
+      max-width:640px; margin:0 auto;
+    }
+    .footer-title {
+      font-size:11px; font-weight:700; text-transform:uppercase;
+      letter-spacing:.14em; color:var(--muted); margin-bottom:14px;
+    }
+    .footer-grid {
+      display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;
+    }
+    .footer-card {
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:12px; padding:14px 18px;
+    }
+    .fc-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; margin-bottom:5px; }
+    .fc-label.yellow { color:var(--accent); }
+    .fc-label.orange { color:var(--orange); }
+    .fc-time { font-size:2.2rem; font-weight:700; line-height:1; }
+    .fc-time.yellow { color:var(--accent); }
+    .fc-time.orange { color:var(--orange); }
+    .fc-unit { font-size:11px; color:var(--muted); margin-top:3px; }
+    .footer-verdict {
+      background:rgba(74,222,128,.08); border:1px solid rgba(74,222,128,.25);
+      border-radius:10px; padding:10px 14px;
+      font-size:13px; color:var(--green); display:none; margin-bottom:10px;
+    }
+    .footer-note { font-size:12px; color:var(--muted); line-height:1.6; }
+  </style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+  <!-- Header -->
+  <header>
+    <p class="eyebrow">Activity 1 — DOM Manipulation</p>
+    <h1>Product Table <span>Comparison</span></h1>
+    <p class="subtitle">Load data via <strong>innerHTML</strong> or <strong>Direct DOM Methods</strong></p>
+  </header>
+
+  <!-- Load / Clear buttons -->
+  <div class="controls">
+    <button class="btn btn-yellow" onclick="loadInnerHTML()">Load using innerHTML</button>
+    <button class="btn btn-orange" onclick="loadDOMMethods()">Load using DOM Methods</button>
+    <button class="btn btn-ghost"  onclick="clearTable()">Clear Table</button>
+  </div>
+
+  <!-- Main table card -->
+  <div class="card">
+    <div class="method-bar" id="method-bar">
+      <span>No data loaded — click a button above to populate the table.</span>
+    </div>
+    <div class="tscroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Product Name</th>
+            <th>Price (₱)</th>
+            <th>Category</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr class="empty-row"><td colspan="4">No products loaded. Use the buttons above.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Add Product Form -->
+  <div class="form-section">
+    <div class="section-label">Add New Product</div>
+    <div class="form-card">
+      <div class="form-inner">
+        <div class="fg">
+          <label>Product Name</label>
+          <input type="text" id="f-name" placeholder="e.g. Keyboard"/>
+        </div>
+        <div class="fg">
+          <label>Price (₱)</label>
+          <input type="number" id="f-price" placeholder="e.g. 1500" min="0"/>
+        </div>
+        <div class="fg">
+          <label>Category</label>
+          <select id="f-cat">
+            <option value="Electronics">Electronics</option>
+            <option value="Furniture">Furniture</option>
+            <option value="School Supplies">School Supplies</option>
+            <option value="Appliances">Appliances</option>
+            <option value="Sports">Sports</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-btns">
+        <button class="btn btn-yellow btn-sm" onclick="addInnerHTML()">⚡ Add via innerHTML</button>
+        <button class="btn btn-orange btn-sm" onclick="addDOM()">🔧 Add via DOM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Performance Test -->
+  <div class="perf-section">
+    <div class="section-label">Performance Test</div>
+    <div class="perf-controls">
+      <label>Rows:</label>
+      <input type="number" id="perf-n" value="100" min="10" max="5000"/>
+      <button class="btn btn-yellow btn-sm" onclick="runInnerHTMLPerf()">⚡ innerHTML</button>
+      <button class="btn btn-orange btn-sm" onclick="runDOMPerf()">🔧 DOM Methods</button>
+      <button class="btn btn-ghost  btn-sm" onclick="runBoth()">▶ Run Both</button>
+      <button class="btn btn-ghost  btn-sm" onclick="clearPerf()">✕ Clear</button>
+    </div>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<!-- Footer: performance results -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-title">⏱ Performance Results</div>
+    <div class="footer-grid">
+      <div class="footer-card">
+        <div class="fc-label yellow">innerHTML</div>
+        <div class="fc-time yellow" id="t-html">—</div>
+        <div class="fc-unit">milliseconds</div>
+      </div>
+      <div class="footer-card">
+        <div class="fc-label orange">DOM Methods</div>
+        <div class="fc-time orange" id="t-dom">—</div>
+        <div class="fc-unit">milliseconds</div>
+      </div>
+    </div>
+    <div class="footer-verdict" id="verdict"></div>
+    <div class="footer-note" id="footer-note">
+      Run a performance test above to see timing results. Also check the browser DevTools console for <code>console.time()</code> logs.
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const BASE = [
+  { name:"Laptop",          price:45000, category:"Electronics"    },
+  { name:"Smartphone",      price:20000, category:"Electronics"    },
+  { name:"Office Table",    price:5000,  category:"Furniture"      },
+  { name:"Ergonomic Chair", price:1500,  category:"Furniture"      },
+  { name:"Notebook",        price:50,    category:"School Supplies" },
+  { name:"Air Fryer",       price:3200,  category:"Appliances"     },
+  { name:"Basketball",      price:850,   category:"Sports"         },
+];
+let list = BASE.map(p=>({...p}));
+
+// ── Category class map ────────────────────────────────────────────────────
+const CAT_CLASS = {
+  "Electronics":"cat-elec","Furniture":"cat-furn",
+  "School Supplies":"cat-supply","Appliances":"cat-appli",
+  "Sports":"cat-sport","Other":"cat-other"
+};
+function catClass(c){ return CAT_CLASS[c] || "cat-other"; }
+
+// ── Escape ────────────────────────────────────────────────────────────────
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+// ── Method bar ────────────────────────────────────────────────────────────
+function setBar(html){ document.getElementById('method-bar').innerHTML = html; }
+
+// ── Row builders ──────────────────────────────────────────────────────────
+function rowHTML(p){
+  return `<tr>
+    <td>${esc(p.name)}</td>
+    <td class="td-price">₱${Number(p.price).toLocaleString()}</td>
+    <td><span class="cat ${catClass(p.category)}">${esc(p.category)}</span></td>
+    <td><button class="btn-del" onclick="delRow(this)">Delete</button></td>
+  </tr>`;
+}
+
+function rowDOM(p){
+  const tr  = document.createElement('tr');
+  const tdn = document.createElement('td'); tdn.textContent = p.name;
+  const tdp = document.createElement('td'); tdp.className = 'td-price'; tdp.textContent = `₱${Number(p.price).toLocaleString()}`;
+  const tdc = document.createElement('td');
+  const sp  = document.createElement('span'); sp.className = `cat ${catClass(p.category)}`; sp.textContent = p.category;
+  tdc.appendChild(sp);
+  const tda = document.createElement('td');
+  const btn = document.createElement('button'); btn.className = 'btn-del'; btn.textContent = 'Delete';
+  btn.onclick = function(){ delRow(this); };
+  tda.appendChild(btn);
+  tr.append(tdn, tdp, tdc, tda);
+  return tr;
+}
+
+// ── Load ──────────────────────────────────────────────────────────────────
+function loadInnerHTML(){
+  document.getElementById('tbody').innerHTML = list.map(p=>rowHTML(p)).join('');
+  setBar(`Method used: <span class="badge badge-html">innerHTML</span> <span style="font-size:12px">HTML string injected directly</span>`);
+}
+
+function loadDOMMethods(){
+  const tb = document.getElementById('tbody');
+  while(tb.firstChild) tb.removeChild(tb.firstChild);
+  list.forEach(p => tb.appendChild(rowDOM(p)));
+  setBar(`Method used: <span class="badge badge-dom">DOM Methods</span> <span style="font-size:12px">Nodes built via createElement & appendChild</span>`);
+}
+
+function clearTable(){
+  list = BASE.map(p=>({...p}));
+  document.getElementById('tbody').innerHTML = `<tr class="empty-row"><td colspan="4">Table cleared. Load data or add a product.</td></tr>`;
+  setBar(`Table cleared.`);
+}
+
+// ── Add Product ───────────────────────────────────────────────────────────
+function getForm(){
+  const name  = document.getElementById('f-name').value.trim();
+  const price = document.getElementById('f-price').value.trim();
+  const cat   = document.getElementById('f-cat').value;
+  if(!name)  { alert('Please enter a product name.'); return null; }
+  if(!price || isNaN(price) || Number(price)<0){ alert('Please enter a valid price.'); return null; }
+  return { name, price:Number(price), category:cat };
+}
+function resetForm(){
+  document.getElementById('f-name').value='';
+  document.getElementById('f-price').value='';
+}
+
+function addInnerHTML(){
+  const p = getForm(); if(!p) return;
+  list.push(p);
+  const tb = document.getElementById('tbody');
+  if(tb.querySelector('.empty-row')) tb.innerHTML='';
+  tb.insertAdjacentHTML('beforeend', rowHTML(p));
+  setBar(`<span class="badge badge-add">Row Added</span> <span style="font-size:12px">via <strong>innerHTML</strong> — insertAdjacentHTML used</span>`);
+  resetForm();
+}
+
+function addDOM(){
+  const p = getForm(); if(!p) return;
+  list.push(p);
+  const tb = document.getElementById('tbody');
+  if(tb.querySelector('.empty-row')) tb.innerHTML='';
+  tb.appendChild(rowDOM(p));
+  setBar(`<span class="badge badge-add">Row Added</span> <span style="font-size:12px">via <strong>DOM Methods</strong> — createElement & appendChild used</span>`);
+  resetForm();
+}
+
+// ── Delete ────────────────────────────────────────────────────────────────
+function delRow(btn){
+  const tr   = btn.closest('tr');
+  const name = tr.querySelectorAll('td')[0].textContent.trim();
+  const idx  = list.findIndex(p=>p.name===name);
+  if(idx>-1) list.splice(idx,1);
+  tr.remove();
+  const tb = document.getElementById('tbody');
+  if(!tb.children.length)
+    tb.innerHTML=`<tr class="empty-row"><td colspan="4">All rows deleted.</td></tr>`;
+  setBar(`<span class="badge badge-del">Deleted</span> <span style="font-size:12px"><strong>${esc(name)}</strong> removed via tr.remove()</span>`);
+}
+
+// ── Performance ───────────────────────────────────────────────────────────
+const PCATS=['Electronics','Furniture','Appliances','Sports','Other'];
+function genData(n){ return Array.from({length:n},(_,i)=>({name:`Product ${i+1}`,price:Math.floor(Math.random()*49000)+500,category:PCATS[i%5]})); }
+
+// Off-screen tbody for perf measurement (so main table is unaffected)
+let _perfTb = null;
+function getPerfTb(){
+  if(!_perfTb){
+    const d=document.createElement('div');
+    d.style.cssText='position:absolute;left:-9999px;top:-9999px;visibility:hidden';
+    d.innerHTML='<table><tbody id="_ptb"></tbody></table>';
+    document.body.appendChild(d);
+    _perfTb=document.getElementById('_ptb');
+  }
+  return _perfTb;
+}
+
+function updateFooter(note){
+  document.getElementById('footer-note').textContent = note;
+}
+
+function runInnerHTMLPerf(){
+  const n=parseInt(document.getElementById('perf-n').value)||100;
+  const data=genData(n);
+  const tb=getPerfTb();
+  console.time("innerHTML");
+  const t0=performance.now();
+  tb.innerHTML=data.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>₱${p.price.toLocaleString()}</td><td>${esc(p.category)}</td></tr>`).join('');
+  const ms=(performance.now()-t0).toFixed(3);
+  console.timeEnd("innerHTML");
+  document.getElementById('t-html').textContent=ms;
+  document.getElementById('verdict').style.display='none';
+  updateFooter(`innerHTML rendered ${n} rows in ${ms} ms. Check DevTools console for console.time log.`);
+  console.log(`[innerHTML] ${n} rows → ${ms} ms`);
+}
+
+function runDOMPerf(){
+  const n=parseInt(document.getElementById('perf-n').value)||100;
+  const data=genData(n);
+  const tb=getPerfTb();
+  console.time("DOM");
+  const t0=performance.now();
+  while(tb.firstChild) tb.removeChild(tb.firstChild);
+  const frag=document.createDocumentFragment();
+  data.forEach((p,i)=>{
+    const tr=document.createElement('tr');
+    [i+1,p.name,`₱${p.price.toLocaleString()}`,p.category].forEach(v=>{
+      const td=document.createElement('td'); td.textContent=v; tr.appendChild(td);
+    });
+    frag.appendChild(tr);
+  });
+  tb.appendChild(frag);
+  const ms=(performance.now()-t0).toFixed(3);
+  console.timeEnd("DOM");
+  document.getElementById('t-dom').textContent=ms;
+  document.getElementById('verdict').style.display='none';
+  updateFooter(`DOM Methods rendered ${n} rows in ${ms} ms. Check DevTools console for console.time log.`);
+  console.log(`[DOM Methods] ${n} rows → ${ms} ms`);
+}
+
+function runBoth(){
+  const n=parseInt(document.getElementById('perf-n').value)||100;
+  const tb=getPerfTb();
+
+  const d1=genData(n);
+  console.time("innerHTML");
+  const t1=performance.now();
+  tb.innerHTML=d1.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>₱${p.price.toLocaleString()}</td><td>${esc(p.category)}</td></tr>`).join('');
+  const msH=(performance.now()-t1).toFixed(3);
+  console.timeEnd("innerHTML");
+
+  const d2=genData(n);
+  console.time("DOM");
+  const t2=performance.now();
+  while(tb.firstChild) tb.removeChild(tb.firstChild);
+  const frag=document.createDocumentFragment();
+  d2.forEach((p,i)=>{
+    const tr=document.createElement('tr');
+    [i+1,p.name,`₱${p.price.toLocaleString()}`,p.category].forEach(v=>{
+      const td=document.createElement('td'); td.textContent=v; tr.appendChild(td);
+    });
+    frag.appendChild(tr);
+  });
+  tb.appendChild(frag);
+  const msD=(performance.now()-t2).toFixed(3);
+  console.timeEnd("DOM");
+
+  document.getElementById('t-html').textContent=msH;
+  document.getElementById('t-dom').textContent=msD;
+
+  const faster=parseFloat(msH)<=parseFloat(msD)?'innerHTML':'DOM Methods';
+  const diff=Math.abs(parseFloat(msH)-parseFloat(msD)).toFixed(3);
+  const v=document.getElementById('verdict');
+  v.style.display='block';
+  v.innerHTML=`⚡ <strong>${faster}</strong> was faster by <strong>${diff} ms</strong> for ${n} rows. (innerHTML: ${msH} ms | DOM: ${msD} ms)`;
+  updateFooter(`Both tests complete — see verdict above. Check DevTools console for console.time() logs.`);
+  console.log(`[Compare] innerHTML=${msH}ms | DOM=${msD}ms | Faster: ${faster}`);
+}
+
+function clearPerf(){
+  document.getElementById('t-html').textContent='—';
+  document.getElementById('t-dom').textContent='—';
+  document.getElementById('verdict').style.display='none';
+  updateFooter('Run a performance test above to see timing results. Check browser DevTools console for console.time() logs.');
+}
+</script>
+</body>
+</html>
